@@ -1,0 +1,155 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Consultar Reserva | Hotel Ríos del Sur{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <!-- Tarjeta de Búsqueda de Reserva -->
+            <div class="card card-hotel shadow-sm p-4 mb-4">
+                <div class="text-center mb-4">
+                    <div class="kpi-icon-wrapper bg-forest text-white mx-auto mb-3">
+                        <i class="bi bi-search"></i>
+                    </div>
+                    <h2 class="h3 fw-bold text-dark">Consulta de Reserva</h2>
+                    <p class="text-muted small mb-0">
+                        Ingrese su código de reserva (ej. <strong>HRS-CF0201</strong>) o el <strong>RUT / Pasaporte</strong> del titular para revisar el estado y gestionar su estadía.
+                    </p>
+                </div>
+
+                <form method="get" action="{% url 'buscar_reserva' %}" class="row g-2 justify-content-center">
+                    <div class="col-md-8">
+                        <input type="text" name="q" class="form-control form-control-lg" placeholder="Ej. HRS-CF0201 o 19.458.231-K" value="{{ query }}" required autofocus>
+                    </div>
+                    <div class="col-md-4 d-grid">
+                        <button type="submit" class="btn btn-alerce btn-lg fw-bold">
+                            <i class="bi bi-search me-1"></i>Consultar Reserva
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Resultados de la Consulta -->
+            {% if buscado %}
+                {% if reservas %}
+                    <h3 class="h4 fw-bold mb-3 text-dark">Reservas Encontradas</h3>
+                    {% for res in reservas %}
+                        <div class="card card-hotel shadow-sm mb-4 p-4">
+                            <div class="d-flex justify-content-between align-items-center border-bottom pb-2 mb-3 flex-wrap gap-2">
+                                <div>
+                                    <span class="fs-5 fw-bold text-forest font-heading font-monospace">{{ res.codigo_seguimiento }}</span>
+                                    <span class="text-muted small ms-2">&bull; Registrada el {{ res.fecha_creacion|date:"d/m/Y H:i" }}</span>
+                                </div>
+                                <div>
+                                    {% if res.estado == 'CONFIRMADA' %}
+                                        <span class="badge-status badge-confirmada"><i class="bi bi-check2-circle"></i>Confirmada</span>
+                                    {% elif res.estado == 'EN_CURSO' %}
+                                        <span class="badge-status badge-encurso"><i class="bi bi-door-open"></i>En Curso (Hospedado)</span>
+                                    {% elif res.estado == 'FINALIZADA' %}
+                                        <span class="badge-status badge-mantenimiento"><i class="bi bi-flag"></i>Finalizada</span>
+                                    {% elif res.estado == 'CANCELADA' %}
+                                        <span class="badge-status badge-mantenimiento"><i class="bi bi-x-circle"></i>Cancelada</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">{{ res.get_estado_display }}</span>
+                                    {% endif %}
+                                </div>
+                            </div>
+
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <div class="small text-muted">Titular de la Reserva:</div>
+                                    <div class="fw-bold text-dark">{{ res.huesped.nombre_completo }}</div>
+                                    <div class="small text-muted font-monospace">
+                                        RUT/Doc: 
+                                        {% if user.is_authenticated or res.codigo_seguimiento in reservas_autorizadas %}
+                                            {{ res.huesped.rut_pasaporte }}
+                                        {% else %}
+                                            {{ res.huesped.rut_enmascarado }}
+                                        {% endif %}
+                                    </div>
+                                    <div class="small text-muted">
+                                        {% if user.is_authenticated or res.codigo_seguimiento in reservas_autorizadas %}
+                                            <i class="bi bi-envelope me-1"></i>{{ res.huesped.email }} &bull; <i class="bi bi-telephone me-1"></i>{{ res.huesped.telefono }}
+                                        {% else %}
+                                            <i class="bi bi-shield-lock me-1"></i>{{ res.huesped.email_enmascarado }} &bull; {{ res.huesped.telefono_enmascarado }}
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="small text-muted">Habitación Asignada:</div>
+                                    <div class="fw-bold text-forest">Hab. {{ res.habitacion.numero }} &bull; {{ res.habitacion.tipo.nombre }}</div>
+                                    <div class="small text-muted">Piso {{ res.habitacion.piso }}</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="small text-muted">Fechas de Estadía:</div>
+                                    <div class="text-dark tabular-nums">{{ res.fecha_inicio }} al {{ res.fecha_fin }}</div>
+                                    <div class="small text-muted">{{ res.total_noches }} noche(s) &bull; {{ res.cantidad_huespedes }} pasajero(s)</div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="small text-muted">Monto Total:</div>
+                                    <div class="fs-5 fw-bold text-forest tabular-nums">${{ res.monto_total|floatformat:0 }} CLP</div>
+                                </div>
+                            </div>
+
+                            <!-- Botones de Acción y Formulario de Anulación por Autoservicio -->
+                            <div class="border-top pt-3 mt-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+                                <div>
+                                    {% if res.estado == 'CONFIRMADA' %}
+                                        <button class="btn btn-outline-danger btn-sm fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseCancelar{{ forloop.counter }}" aria-expanded="false" aria-controls="collapseCancelar{{ forloop.counter }}">
+                                            <i class="bi bi-x-circle me-1"></i>Anular mi Reserva
+                                        </button>
+                                    {% endif %}
+                                </div>
+                                <a href="{% url 'comprobante' res.codigo_seguimiento %}" class="btn btn-forest btn-sm fw-bold">
+                                    <i class="bi bi-receipt me-1"></i>Ver Comprobante Completo
+                                </a>
+                            </div>
+
+                            {% if res.estado == 'CONFIRMADA' %}
+                                <!-- Formulario Colapsable de Anulación por el Huésped Titular -->
+                                <div class="collapse mt-3" id="collapseCancelar{{ forloop.counter }}">
+                                    <div class="cancel-client-box">
+                                        <div class="cancel-client-title">
+                                            <i class="bi bi-exclamation-triangle-fill"></i>
+                                            <span>Anulación de Reserva por Autoservicio Web</span>
+                                        </div>
+                                        <p class="small text-muted mb-3">
+                                            Por seguridad y trazabilidad (Ley 19.628), confirme el RUT o Pasaporte del titular para validar la cancelación de la reserva <strong>{{ res.codigo_seguimiento }}</strong>:
+                                        </p>
+                                        <form method="post" action="{% url 'cancelar_reserva_cliente' res.codigo_seguimiento %}" class="form-confirmar-accion" data-confirm="¿Está seguro de anular definitivamente su reserva? Esta acción liberará la habitación asignada.">
+                                            {% csrf_token %}
+                                            <div class="row g-2">
+                                                <div class="col-md-5">
+                                                    <label class="form-label small">RUT o Pasaporte Titular *</label>
+                                                    <input type="text" name="rut_pasaporte" required class="form-control form-control-sm" placeholder="Ej. 18.345.678-2">
+                                                </div>
+                                                <div class="col-md-7">
+                                                    <label class="form-label small">Motivo de la Cancelación</label>
+                                                    <input type="text" name="motivo" class="form-control form-control-sm" placeholder="Ej. Cambio de itinerario o imprevisto de viaje">
+                                                </div>
+                                                <div class="col-12 text-end mt-2">
+                                                    <button type="submit" class="btn btn-danger btn-sm fw-bold">
+                                                        <i class="bi bi-trash3 me-1"></i>Confirmar Anulación de Reserva
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="alert alert-warning text-center p-4 rounded-3 shadow-sm">
+                        <i class="bi bi-question-circle fs-1 text-warning d-block mb-2"></i>
+                        <h3 class="h5 fw-bold">No se encontraron reservas</h3>
+                        <p class="text-muted mb-0 small">No existe ninguna reserva registrada con el código o RUT '<strong>{{ query }}</strong>'. Verifique los datos ingresados e intente nuevamente.</p>
+                    </div>
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

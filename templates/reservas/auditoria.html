@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Auditoría y Trazabilidad de Seguridad | Hotel Ríos del Sur{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+    <!-- Encabezado del Módulo de Auditoría -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <h1 class="h2 fw-bold text-forest mb-1">
+                <i class="bi bi-shield-check me-2"></i>Módulo de Auditoría y Trazabilidad
+            </h1>
+
+        </div>
+        <div class="btn-group btn-group-sm" role="group">
+            <a href="{% url 'auditoria' %}" class="btn btn-outline-secondary {% if not nivel_filtro %}active{% endif %}">Todos</a>
+            <a href="{% url 'auditoria' %}?nivel=INFO" class="btn btn-outline-secondary {% if nivel_filtro == 'INFO' %}active{% endif %}">Info</a>
+            <a href="{% url 'auditoria' %}?nivel=WARNING" class="btn btn-outline-warning {% if nivel_filtro == 'WARNING' %}active{% endif %}">Cancelaciones</a>
+            <a href="{% url 'auditoria' %}?nivel=SECURITY" class="btn btn-outline-danger {% if nivel_filtro == 'SECURITY' %}active{% endif %}">Seguridad</a>
+            <a href="{% url 'auditoria' %}?nivel=ERROR" class="btn btn-outline-danger {% if nivel_filtro == 'ERROR' %}active{% endif %}">Error</a>
+        </div>
+    </div>
+
+    <!-- Tabla de Eventos de Auditoría -->
+    <div class="card card-hotel shadow-sm p-4">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Fecha y Hora</th>
+                        <th>Nivel</th>
+                        <th>Acción Auditada</th>
+                        <th>Usuario / Actor</th>
+                        <th>IP Origen</th>
+                        <th>Descripción del Evento</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in logs %}
+                        <tr>
+                            <td class="small text-muted text-nowrap tabular-nums">{{ log.fecha_hora|date:"d/m/Y H:i:s" }}</td>
+                            <td>
+                                {% if log.nivel == 'INFO' %}
+                                    <span class="badge-status badge-disponible">Info</span>
+                                {% elif log.nivel == 'WARNING' %}
+                                    <span class="badge-status badge-limpieza">Cancelaciones</span>
+                                {% elif log.nivel == 'SECURITY' %}
+                                    <span class="badge-status badge-mantenimiento">Seguridad</span>
+                                {% else %}
+                                    <span class="badge-status badge-mantenimiento">Error</span>
+                                {% endif %}
+                            </td>
+                            <td><strong class="text-dark">{{ log.accion }}</strong></td>
+                            <td>
+                                {% if log.usuario %}
+                                    <span class="badge bg-light text-dark border">{{ log.usuario.username }}</span>
+                                {% else %}
+                                    <span class="text-muted small">Público / Sistema</span>
+                                {% endif %}
+                            </td>
+                            <td class="small font-monospace tabular-nums">{{ log.ip_origen|default:"-" }}</td>
+                            <td class="small text-secondary">{{ log.descripcion }}</td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center text-muted py-4">No se registran eventos de auditoría para el criterio seleccionado.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

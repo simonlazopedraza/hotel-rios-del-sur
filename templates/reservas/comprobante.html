@@ -1,0 +1,148 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Comprobante Oficial de Reserva {{ reserva.codigo_seguimiento }} | Hotel Ríos del Sur{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="voucher-container">
+        <!-- Encabezado Editorial del Voucher -->
+        <div class="voucher-header">
+            <i class="bi bi-water voucher-water-icon"></i>
+            <h1 class="voucher-brand">Hotel Ríos del Sur</h1>
+            <p class="mb-0 text-white-50 small">Valdivia, Región de Los Ríos &bull; Comprobante Formal de Reserva</p>
+            <div class="voucher-code-badge">
+                {{ reserva.codigo_seguimiento }}
+            </div>
+        </div>
+
+        <!-- Cuerpo del Comprobante -->
+        <div class="voucher-body">
+            <div class="text-center mb-4">
+                {% if reserva.estado == 'CONFIRMADA' %}
+                    <span class="badge-status badge-confirmada fs-6">
+                        <i class="bi bi-shield-check"></i>Estado: Confirmada
+                    </span>
+                {% elif reserva.estado == 'EN_CURSO' %}
+                    <span class="badge-status badge-ocupada fs-6">
+                        <i class="bi bi-door-open"></i>Estado: En Curso (Hospedado)
+                    </span>
+                {% elif reserva.estado == 'FINALIZADA' %}
+                    <span class="badge-status badge-mantenimiento fs-6">
+                        <i class="bi bi-flag"></i>Estado: Finalizada
+                    </span>
+                {% elif reserva.estado == 'CANCELADA' %}
+                    <span class="badge-status badge-mantenimiento fs-6">
+                        <i class="bi bi-x-circle"></i>Estado: Cancelada
+                    </span>
+                {% else %}
+                    <span class="badge bg-secondary fs-6">{{ reserva.get_estado_display }}</span>
+                {% endif %}
+            </div>
+
+            <!-- Detalle del Huésped -->
+            <h2 class="voucher-section-title">
+                <i class="bi bi-person-badge"></i>Detalle del Huésped
+            </h2>
+            <div class="voucher-row">
+                <span class="voucher-label">Titular de la Reserva:</span>
+                <span class="voucher-data">{{ reserva.huesped.nombre_completo }}</span>
+            </div>
+            <div class="voucher-row">
+                <span class="voucher-label">RUT o Pasaporte:</span>
+                <span class="voucher-data font-monospace">
+                    {% if es_autorizado %}
+                        {{ reserva.huesped.rut_pasaporte }}
+                    {% else %}
+                        {{ reserva.huesped.rut_enmascarado }}
+                    {% endif %}
+                </span>
+            </div>
+            <div class="voucher-row">
+                <span class="voucher-label">Correo Electrónico:</span>
+                <span class="voucher-data">
+                    {% if es_autorizado %}
+                        {{ reserva.huesped.email }}
+                    {% else %}
+                        {{ reserva.huesped.email_enmascarado }}
+                    {% endif %}
+                </span>
+            </div>
+            <div class="voucher-row">
+                <span class="voucher-label">Teléfono de Contacto:</span>
+                <span class="voucher-data font-monospace">
+                    {% if es_autorizado %}
+                        {{ reserva.huesped.telefono }}
+                    {% else %}
+                        {{ reserva.huesped.telefono_enmascarado }}
+                    {% endif %}
+                </span>
+            </div>
+            {% if not es_autorizado %}
+                <div class="alert alert-light border small text-muted my-2 p-2 text-center">
+                    <i class="bi bi-shield-lock me-1 text-forest"></i>
+                    Datos sensibles enmascarados conforme a la Ley 19.628 (Protección de la Vida Privada).
+                </div>
+            {% endif %}
+
+            <!-- Detalle de la Estadía -->
+            <h2 class="voucher-section-title">
+                <i class="bi bi-calendar2-range"></i>Detalle de la Estadía
+            </h2>
+            <div class="voucher-row">
+                <span class="voucher-label">Habitación Asignada:</span>
+                <span class="voucher-data">N° {{ reserva.habitacion.numero }} &bull; {{ reserva.habitacion.tipo.nombre }} (Piso {{ reserva.habitacion.piso }})</span>
+            </div>
+            <div class="voucher-row">
+                <span class="voucher-label">Fecha de Llegada (Check-In):</span>
+                <span class="voucher-data tabular-nums">{{ reserva.fecha_inicio }} (desde 14:00 hrs)</span>
+            </div>
+            <div class="voucher-row">
+                <span class="voucher-label">Fecha de Salida (Check-Out):</span>
+                <span class="voucher-data tabular-nums">{{ reserva.fecha_fin }} (hasta 11:00 hrs)</span>
+            </div>
+            <div class="voucher-row">
+                <span class="voucher-label">Duración:</span>
+                <span class="voucher-data tabular-nums">{{ reserva.total_noches }} noche(s)</span>
+            </div>
+            <div class="voucher-row">
+                <span class="voucher-label">Pasajeros:</span>
+                <span class="voucher-data tabular-nums">{{ reserva.cantidad_huespedes }} persona(s)</span>
+            </div>
+
+            <!-- Cuadro de Total a Cancelar -->
+            <div class="voucher-total-box">
+                <span class="voucher-total-label">Monto Total a Cancelar:</span>
+                <span class="voucher-total tabular-nums">${{ reserva.monto_total|floatformat:0 }} CLP</span>
+            </div>
+
+            {% if reserva.observaciones %}
+                <div class="bg-light p-3 rounded-3 mt-3 border">
+                    <span class="small fw-bold text-muted d-block">Observaciones registradas:</span>
+                    <span class="small text-dark">{{ reserva.observaciones }}</span>
+                </div>
+            {% endif %}
+
+            <!-- Instrucciones de Llegada y Política -->
+            <div class="alert alert-secondary small mt-4 mb-0">
+                <h3 class="h6 fw-bold mb-1"><i class="bi bi-info-circle me-1"></i>Instrucciones de Recepción:</h3>
+                <ul class="mb-0 ps-3">
+                    <li>Presente este código <strong>{{ reserva.codigo_seguimiento }}</strong> o su documento de identidad en el mesón de recepción.</li>
+                    <li>Horario límite de ingreso sin aviso: 20:00 hrs (aplica política de No Show después de este horario).</li>
+                    <li>Para cancelaciones o reprogramaciones, utilice nuestro portal de autoservicio web o comuníquese a recepción.</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Acciones del Comprobante (Ocultas al Imprimir) -->
+        <div class="voucher-footer d-flex justify-content-between align-items-center">
+            <a href="{% url 'inicio' %}" class="btn btn-outline-secondary">
+                <i class="bi bi-house me-1"></i>Ir al Inicio
+            </a>
+            <button type="button" id="btn-imprimir-voucher" class="btn btn-forest fw-bold">
+                <i class="bi bi-printer me-1"></i>Imprimir Voucher
+            </button>
+        </div>
+    </div>
+</div>
+{% endblock %}

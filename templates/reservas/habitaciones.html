@@ -1,0 +1,157 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Administración de Habitaciones | Hotel Ríos del Sur{% endblock %}
+
+{% block content %}
+<div class="container my-4">
+    <!-- Encabezado de Gestión de Habitaciones -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <h1 class="h2 fw-bold text-forest mb-1">
+                <i class="bi bi-door-open me-2"></i>Catálogo y Control Físico de Habitaciones
+            </h1>
+            <p class="text-muted small mb-0">Gestión de inventario de habitaciones, pisos y ciclo operativo de aseo y mantenimiento.</p>
+        </div>
+        {% if user.is_superuser or user.perfil.es_administrador %}
+            <button class="btn btn-alerce btn-sm fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseNuevaHab" aria-expanded="false" aria-controls="collapseNuevaHab">
+                <i class="bi bi-plus-lg me-1"></i>Crear Nueva Habitación
+            </button>
+        {% endif %}
+    </div>
+
+    {% if user.is_superuser or user.perfil.es_administrador %}
+        <!-- Formulario Desplegable para Agregar Nueva Habitación (Restringido a Administrador) -->
+        <div class="collapse mb-4 {% if form.errors %}show{% endif %}" id="collapseNuevaHab">
+            <div class="card card-hotel shadow-sm p-4">
+                <h2 class="h5 fw-bold text-forest mb-3 font-heading">Registrar Nueva Habitación al Inventario</h2>
+
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger py-2 small mb-3">
+                        {{ form.non_field_errors.0 }}
+                    </div>
+                {% endif %}
+
+                <form method="post" action="{% url 'habitaciones_admin' %}">
+                    {% csrf_token %}
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <label for="id_numero" class="form-label">Número de Habitación *</label>
+                            {{ form.numero }}
+                            {% if form.numero.errors %}
+                                <div class="text-danger small mt-1">
+                                    <i class="bi bi-exclamation-circle me-1"></i>{{ form.numero.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-3">
+                            <label for="id_piso" class="form-label">Piso *</label>
+                            {{ form.piso }}
+                            {% if form.piso.errors %}
+                                <div class="text-danger small mt-1">
+                                    <i class="bi bi-exclamation-circle me-1"></i>{{ form.piso.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-3">
+                            <label for="id_tipo" class="form-label">Tipo / Categoría *</label>
+                            {{ form.tipo }}
+                            {% if form.tipo.errors %}
+                                <div class="text-danger small mt-1">
+                                    <i class="bi bi-exclamation-circle me-1"></i>{{ form.tipo.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-3">
+                            <label for="id_estado_fisico" class="form-label">Estado Inicial *</label>
+                            {{ form.estado_fisico }}
+                            {% if form.estado_fisico.errors %}
+                                <div class="text-danger small mt-1">
+                                    <i class="bi bi-exclamation-circle me-1"></i>{{ form.estado_fisico.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="col-12">
+                            <label for="id_detalles" class="form-label">Detalles Particulares de la Habitación</label>
+                            {{ form.detalles }}
+                            {% if form.detalles.errors %}
+                                <div class="text-danger small mt-1">
+                                    <i class="bi bi-exclamation-circle me-1"></i>{{ form.detalles.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+                        <div class="col-12 text-end">
+                            <button type="button" class="btn btn-outline-secondary btn-sm me-2" data-bs-toggle="collapse" data-bs-target="#collapseNuevaHab">Cancelar</button>
+                            <button type="submit" class="btn btn-forest btn-sm fw-bold">Guardar Habitación</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    {% endif %}
+
+    <!-- Listado y Control de Habitaciones -->
+    <div class="card card-hotel shadow-sm p-4">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>N° Habitación</th>
+                        <th>Piso</th>
+                        <th>Tipo / Categoría</th>
+                        <th>Tarifa Base</th>
+                        <th>Estado Físico Actual</th>
+                        <th>Detalles</th>
+                        <th class="text-end">Actualizar Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for hab in habitaciones %}
+                        <tr>
+                            <td>
+                                <strong class="fs-5 text-dark font-heading tabular-nums">Hab. {{ hab.numero }}</strong>
+                            </td>
+                            <td><span class="badge bg-light text-dark border">Piso {{ hab.piso }}</span></td>
+                            <td>
+                                <span class="fw-semibold text-forest">{{ hab.tipo.nombre }}</span>
+                                <span class="d-block small text-muted">Cap. {{ hab.tipo.capacidad_maxima }} personas</span>
+                            </td>
+                            <td class="fw-bold tabular-nums text-nowrap">${{ hab.tipo.tarifa_base_noche|floatformat:0 }} CLP</td>
+                            <td>
+                                {% if hab.estado_fisico == 'DISPONIBLE' %}
+                                    <span class="badge-status badge-disponible">Disponible</span>
+                                {% elif hab.estado_fisico == 'OCUPADA' %}
+                                    <span class="badge-status badge-ocupada">Ocupada</span>
+                                {% elif hab.estado_fisico == 'EN_LIMPIEZA' %}
+                                    <span class="badge-status badge-limpieza">En Limpieza</span>
+                                {% else %}
+                                    <span class="badge-status badge-mantenimiento">Mantenimiento</span>
+                                {% endif %}
+                            </td>
+                            <td class="small text-muted">{{ hab.detalles|default:"Estándar" }}</td>
+                            <td class="text-end text-nowrap">
+                                <form method="post" action="{% url 'cambiar_estado_habitacion' hab.id %}" class="d-inline-flex gap-2 justify-content-end align-items-center">
+                                    {% csrf_token %}
+                                    <select name="estado_fisico" class="form-select form-select-sm select-estado-habitacion" aria-label="Cambiar estado físico">
+                                        <option value="DISPONIBLE" {% if hab.estado_fisico == 'DISPONIBLE' %}selected{% endif %}>Disponible</option>
+                                        <option value="OCUPADA" {% if hab.estado_fisico == 'OCUPADA' %}selected{% endif %}>Ocupada</option>
+                                        <option value="EN_LIMPIEZA" {% if hab.estado_fisico == 'EN_LIMPIEZA' %}selected{% endif %}>En Limpieza</option>
+                                        <option value="MANTENIMIENTO" {% if hab.estado_fisico == 'MANTENIMIENTO' %}selected{% endif %}>Mantenimiento</option>
+                                    </select>
+                                    <button type="submit" class="btn btn-outline-forest btn-sm" title="Aplicar Cambio de Estado">
+                                        <i class="bi bi-arrow-repeat"></i>
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="7" class="text-center text-muted py-4">No hay habitaciones registradas en el hotel.</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

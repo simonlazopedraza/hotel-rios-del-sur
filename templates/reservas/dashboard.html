@@ -1,0 +1,216 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Panel Operativo de Recepción | Hotel Ríos del Sur{% endblock %}
+
+{% block content %}
+<div class="container-fluid px-4 my-4">
+    <!-- Encabezado del Dashboard -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <h1 class="h2 fw-bold text-forest mb-1">
+                <i class="bi bi-speedometer2 me-2"></i>Panel Operativo del Hotel
+            </h1>
+            <p class="text-muted small mb-0">
+                Operaciones en tiempo real al <strong>{{ hoy|date:"d/m/Y" }}</strong> &bull; Turno de <strong class="text-dark">{{ user.get_full_name|default:user.username }}</strong>
+            </p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'habitaciones_admin' %}" class="btn btn-outline-forest btn-sm fw-bold">
+                <i class="bi bi-door-open me-1"></i>Gestionar Habitaciones
+            </a>
+            <a href="{% url 'inicio' %}" class="btn btn-alerce btn-sm fw-bold">
+                <i class="bi bi-plus-circle me-1"></i>Nueva Reserva
+            </a>
+        </div>
+    </div>
+
+    <!-- Indicadores Clave de Desempeño (KPIs de Ocupación) -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3 col-sm-6">
+            <div class="kpi-card">
+                <div class="kpi-icon-wrapper badge-disponible">
+                    <i class="bi bi-check2-circle"></i>
+                </div>
+                <div>
+                    <div class="kpi-title">Disponibles</div>
+                    <div class="kpi-value text-success tabular-nums">{{ disponibles }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="kpi-card">
+                <div class="kpi-icon-wrapper badge-ocupada">
+                    <i class="bi bi-door-closed-fill"></i>
+                </div>
+                <div>
+                    <div class="kpi-title">Ocupadas</div>
+                    <div class="kpi-value text-danger tabular-nums">{{ ocupadas }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="kpi-card">
+                <div class="kpi-icon-wrapper badge-limpieza">
+                    <i class="bi bi-brush-fill"></i>
+                </div>
+                <div>
+                    <div class="kpi-title">En Limpieza</div>
+                    <div class="kpi-value text-warning tabular-nums">{{ en_limpieza }}</div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="kpi-card">
+                <div class="kpi-icon-wrapper badge-mantenimiento">
+                    <i class="bi bi-tools"></i>
+                </div>
+                <div>
+                    <div class="kpi-title">Mantenimiento</div>
+                    <div class="kpi-value text-secondary tabular-nums">{{ mantenimiento }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mapa Físico Dinámico de Habitaciones por Piso -->
+    <div class="card card-hotel shadow-sm mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+            <h2 class="h5 fw-bold text-dark mb-0 font-heading">
+                <i class="bi bi-grid-3x3-gap me-2"></i>Mapa Físico de Ocupación por Pisos
+            </h2>
+            <div class="small text-muted d-flex gap-2 flex-wrap">
+                <span class="badge-status badge-disponible">Disponible</span>
+                <span class="badge-status badge-ocupada">Ocupada</span>
+                <span class="badge-status badge-limpieza">En Limpieza</span>
+                <span class="badge-status badge-mantenimiento">Mantención</span>
+            </div>
+        </div>
+
+        {% for piso, habs in habitaciones_por_piso.items %}
+            <div class="floor-section">
+                <div class="floor-title">
+                    <i class="bi bi-layers me-1"></i>Piso {{ piso }}
+                </div>
+                <div class="rooms-matrix">
+                    {% for hab in habs %}
+                        <div class="room-box room-status-box {% if hab.estado_fisico == 'DISPONIBLE' %}badge-disponible{% elif hab.estado_fisico == 'OCUPADA' %}badge-ocupada{% elif hab.estado_fisico == 'EN_LIMPIEZA' %}badge-limpieza{% else %}badge-mantenimiento{% endif %}">
+                            <div class="room-box-number tabular-nums">{{ hab.numero }}</div>
+                            <div class="room-box-type">{{ hab.tipo.nombre }}</div>
+                            <div class="room-box-status">{{ hab.get_estado_fisico_display }}</div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+
+    <!-- Tabla Operativa de Gestión de Reservas -->
+    <div class="card card-hotel shadow-sm">
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+            <h2 class="h5 fw-bold text-dark mb-0 font-heading">
+                <i class="bi bi-card-checklist me-2"></i>Gestión Operativa de Reservas
+            </h2>
+            <div class="btn-group btn-group-sm" role="group">
+                <a href="{% url 'dashboard' %}" class="btn btn-outline-secondary {% if not estado_filtro %}active{% endif %}">Todas</a>
+                <a href="{% url 'dashboard' %}?estado=CONFIRMADA" class="btn btn-outline-secondary {% if estado_filtro == 'CONFIRMADA' %}active{% endif %}">Confirmadas</a>
+                <a href="{% url 'dashboard' %}?estado=EN_CURSO" class="btn btn-outline-secondary {% if estado_filtro == 'EN_CURSO' %}active{% endif %}">En Curso</a>
+                <a href="{% url 'dashboard' %}?estado=FINALIZADA" class="btn btn-outline-secondary {% if estado_filtro == 'FINALIZADA' %}active{% endif %}">Finalizadas</a>
+                <a href="{% url 'dashboard' %}?estado=CANCELADA" class="btn btn-outline-secondary {% if estado_filtro == 'CANCELADA' %}active{% endif %}">Canceladas</a>
+            </div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead>
+                    <tr>
+                        <th>Código</th>
+                        <th>Huésped</th>
+                        <th>Habitación</th>
+                        <th>Llegada</th>
+                        <th>Salida</th>
+                        <th>Estado</th>
+                        <th>Monto Total</th>
+                        <th class="text-end">Acciones Operativas</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for res in reservas %}
+                        <tr>
+                            <td>
+                                <strong class="text-forest font-monospace font-tabular">{{ res.codigo_seguimiento }}</strong>
+                                <span class="d-block text-muted small">{{ res.get_origen_display }}</span>
+                            </td>
+                            <td>
+                                <div class="fw-bold text-dark">{{ res.huesped.nombre_completo }}</div>
+                                <div class="text-muted small font-monospace">{{ res.huesped.rut_pasaporte }} &bull; {{ res.huesped.telefono }}</div>
+                            </td>
+                            <td>
+                                <span class="badge bg-light text-dark border">Hab. {{ res.habitacion.numero }}</span>
+                                <span class="d-block text-muted small">{{ res.habitacion.tipo.nombre }}</span>
+                            </td>
+                            <td class="tabular-nums">{{ res.fecha_inicio }}</td>
+                            <td class="tabular-nums">{{ res.fecha_fin }}</td>
+                            <td>
+                                {% if res.estado == 'CONFIRMADA' %}
+                                    <span class="badge-status badge-confirmada">Confirmada</span>
+                                {% elif res.estado == 'EN_CURSO' %}
+                                    <span class="badge-status badge-encurso">En Curso</span>
+                                {% elif res.estado == 'FINALIZADA' %}
+                                    <span class="badge-status badge-mantenimiento">Finalizada</span>
+                                {% elif res.estado == 'CANCELADA' %}
+                                    <span class="badge-status badge-mantenimiento">Cancelada</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">{{ res.get_estado_display }}</span>
+                                {% endif %}
+                            </td>
+                            <td class="fw-bold text-forest tabular-nums">${{ res.monto_total|floatformat:0 }} CLP</td>
+                            <td class="text-end">
+                                <div class="btn-group btn-group-sm">
+                                    {% if res.estado == 'CONFIRMADA' %}
+                                        <!-- Botón Check-In -->
+                                        <form method="post" action="{% url 'checkin' res.id %}" class="d-inline form-confirmar-accion" data-confirm="¿Confirmar ingreso físico del huésped (Check-In)? La habitación {{ res.habitacion.numero }} pasará a estado OCUPADA.">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-success btn-sm">
+                                                <i class="bi bi-box-arrow-in-right me-1"></i>Check-In
+                                            </button>
+                                        </form>
+                                    {% elif res.estado == 'EN_CURSO' %}
+                                        <!-- Botón Check-Out -->
+                                        <form method="post" action="{% url 'checkout' res.id %}" class="d-inline form-confirmar-accion" data-confirm="¿Confirmar salida del pasajero (Check-Out)? La habitación {{ res.habitacion.numero }} pasará a EN LIMPIEZA.">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-warning btn-sm fw-bold">
+                                                <i class="bi bi-box-arrow-left me-1"></i>Check-Out
+                                            </button>
+                                        </form>
+                                    {% endif %}
+
+                                    {% if res.estado == 'CONFIRMADA' %}
+                                        <!-- Botón Cancelar en Recepción -->
+                                        <form method="post" action="{% url 'cancelar_reserva_admin' res.id %}" class="d-inline ms-1 form-confirmar-accion" data-confirm="¿Está seguro de anular esta reserva en recepción? La habitación quedará liberada de inmediato.">
+                                            {% csrf_token %}
+                                            <button type="submit" class="btn btn-outline-danger btn-sm" title="Anular Reserva">
+                                                <i class="bi bi-x-circle"></i>
+                                            </button>
+                                        </form>
+                                    {% endif %}
+
+                                    <a href="{% url 'comprobante' res.codigo_seguimiento %}" class="btn btn-outline-secondary btn-sm ms-1" title="Ver Comprobante">
+                                        <i class="bi bi-receipt"></i>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    {% empty %}
+                        <tr>
+                            <td colspan="8" class="text-center text-muted py-4">
+                                No se registran reservas con los criterios seleccionados.
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

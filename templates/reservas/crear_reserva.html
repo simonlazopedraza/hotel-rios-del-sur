@@ -1,0 +1,183 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Completar Reserva | Hotel Ríos del Sur{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row g-4">
+        <!-- Columna Izquierda: Formulario de Datos del Huésped -->
+        <div class="col-lg-7">
+            <div class="card card-hotel shadow-sm p-4">
+                <div class="d-flex align-items-center mb-3">
+                    <a href="{% url 'inicio' %}" class="btn btn-sm btn-outline-secondary me-3">
+                        <i class="bi bi-arrow-left"></i> Volver
+                    </a>
+                    <h2 class="h3 fw-bold mb-0 text-dark">Datos del Huésped Titular</h2>
+                </div>
+                <p class="text-muted small">
+                    Complete la información requerida para emitir su confirmación formal y comprobante oficial de ingreso.
+                </p>
+
+                <!-- Errores Globales del Formulario (Non-Field Errors) -->
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger shadow-sm mb-4">
+                        <div class="fw-bold mb-1"><i class="bi bi-exclamation-triangle-fill me-1"></i>No fue posible procesar la reserva:</div>
+                        <ul class="mb-0 ps-3">
+                            {% for error in form.non_field_errors %}
+                                <li>{{ error }}</li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+                {% endif %}
+
+                <form method="post" action="{% url 'crear_reserva' habitacion.id %}" novalidate>
+                    {% csrf_token %}
+                    {{ form.habitacion_id }}
+                    {{ form.fecha_inicio }}
+                    {{ form.fecha_fin }}
+
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="id_rut_pasaporte" class="form-label">RUT o Pasaporte *</label>
+                            {{ form.rut_pasaporte }}
+                            {% if form.rut_pasaporte.errors %}
+                                <div class="text-danger small mt-1">
+                                    <i class="bi bi-exclamation-circle me-1"></i>{{ form.rut_pasaporte.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="id_cant_huespedes" class="form-label">Cantidad de Huéspedes *</label>
+                            {{ form.cantidad_huespedes }}
+                            {% if form.cantidad_huespedes.errors %}
+                                <div class="text-danger small mt-1">
+                                    <i class="bi bi-exclamation-circle me-1"></i>{{ form.cantidad_huespedes.errors.0 }}
+                                </div>
+                            {% endif %}
+                            {% if form.huespedes %}
+                                {{ form.huespedes }}
+                                {% if form.huespedes.errors %}
+                                    <div class="text-danger small mt-1">
+                                        <i class="bi bi-exclamation-circle me-1"></i>{{ form.huespedes.errors.0 }}
+                                    </div>
+                                {% endif %}
+                            {% endif %}
+                        </div>
+
+                        <div class="col-12">
+                            <label for="id_nombre_completo" class="form-label">Nombre Completo del Titular *</label>
+                            {{ form.nombre_completo }}
+                            {% if form.nombre_completo.errors %}
+                                <div class="text-danger small mt-1">
+                                    <i class="bi bi-exclamation-circle me-1"></i>{{ form.nombre_completo.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="id_email" class="form-label">Correo Electrónico *</label>
+                            {{ form.email }}
+                            {% if form.email.errors %}
+                                <div class="text-danger small mt-1">
+                                    <i class="bi bi-exclamation-circle me-1"></i>{{ form.email.errors.0 }}
+                                </div>
+                            {% endif %}
+                            <div class="form-text small text-muted">Se enviará el comprobante digital a esta casilla.</div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label for="id_telefono" class="form-label">Teléfono de Contacto *</label>
+                            {{ form.telefono }}
+                            {% if form.telefono.errors %}
+                                <div class="text-danger small mt-1">
+                                    <i class="bi bi-exclamation-circle me-1"></i>{{ form.telefono.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-12">
+                            <label for="id_nacionalidad" class="form-label">Nacionalidad</label>
+                            {{ form.nacionalidad }}
+                            {% if form.nacionalidad.errors %}
+                                <div class="text-danger small mt-1">
+                                    <i class="bi bi-exclamation-circle me-1"></i>{{ form.nacionalidad.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-12">
+                            <label for="id_observaciones" class="form-label">Peticiones Especiales (Opcional)</label>
+                            {{ form.observaciones }}
+                            {% if form.observaciones.errors %}
+                                <div class="text-danger small mt-1">
+                                    <i class="bi bi-exclamation-circle me-1"></i>{{ form.observaciones.errors.0 }}
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Cláusula de Protección de Datos (Ley 19.628) -->
+                    <div class="alert alert-light border small text-muted mt-4">
+                        <i class="bi bi-shield-check text-success me-2"></i>
+                        <strong>Compromiso de Privacidad (Ley 19.628):</strong> Sus datos personales se almacenan bajo estricta confidencialidad para uso exclusivo de confirmación y registro de su estadía en el Hotel Ríos del Sur.
+                    </div>
+
+                    <div class="d-grid mt-4">
+                        <button type="submit" class="btn btn-alerce btn-lg fw-bold shadow-sm">
+                            <i class="bi bi-check2-circle me-1"></i>Confirmar Reserva Inmediata
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Columna Derecha: Resumen de la Habitación y Costos Tabulares -->
+        <div class="col-lg-5">
+            <div class="card card-hotel shadow-sm p-4 sticky-top">
+                <h3 class="h4 fw-bold text-dark border-bottom pb-3 mb-3">Resumen de tu Estadía</h3>
+
+                <div class="mb-3">
+                    <span class="badge bg-primary mb-2">Habitación {{ habitacion.numero }}</span>
+                    <h4 class="h5 fw-bold text-forest mb-1">{{ habitacion.tipo.nombre }}</h4>
+                    <p class="text-muted small mb-0">Piso {{ habitacion.piso }} &bull; {{ habitacion.detalles|default:"Habitación estándar equipada" }}</p>
+                </div>
+
+                <div class="bg-light p-3 rounded-3 mb-3 border">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted small">Llegada (Check-In):</span>
+                        <strong class="text-dark tabular-nums">{{ fecha_in }}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted small">Salida (Check-Out):</span>
+                        <strong class="text-dark tabular-nums">{{ fecha_out }}</strong>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted small">Duración:</span>
+                        <strong class="text-dark tabular-nums">{{ noches }} noche(s)</strong>
+                    </div>
+                </div>
+
+                <div class="border-top pt-3">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Tarifa por noche:</span>
+                        <span class="tabular-nums">${{ habitacion.tipo.tarifa_base_noche|floatformat:0 }} CLP</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-3">
+                        <span class="text-muted">Cantidad de noches:</span>
+                        <span class="tabular-nums">x {{ noches }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center border-top pt-3">
+                        <span class="fs-5 fw-bold text-dark">Total Estimado:</span>
+                        <span class="fs-4 fw-bold text-forest tabular-nums">${{ monto_estimado|floatformat:0 }} CLP</span>
+                    </div>
+                    <p class="text-muted small mt-2 mb-0">
+                        * Pago presencial en recepción durante el Check-In o transferencia electrónica previa.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

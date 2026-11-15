@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Acceso de Personal | Hotel Ríos del Sur{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-md-5 col-lg-4">
+            <div class="card card-hotel shadow-lg p-4">
+                <div class="text-center mb-4">
+                    <div class="kpi-icon-wrapper bg-forest text-white mx-auto mb-3">
+                        <i class="bi bi-shield-lock-fill"></i>
+                    </div>
+                    <h2 class="h3 fw-bold text-dark mb-1">Portal de Personal</h2>
+                    <p class="text-muted small mb-0">Ingreso exclusivo para Recepción y Administración del Hotel Ríos del Sur.</p>
+                </div>
+
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger py-2 small mb-3">
+                        {{ form.non_field_errors.0 }}
+                    </div>
+                {% endif %}
+
+                <form method="post" action="{% url 'login' %}">
+                    {% csrf_token %}
+                    <div class="mb-3">
+                        <label for="id_username" class="form-label">Nombre de Usuario</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-person"></i></span>
+                            <input type="text" name="username" autofocus required id="id_username" class="form-control" placeholder="Ej. recepcion o admin">
+                        </div>
+                        {% if form.username.errors %}
+                            <div class="text-danger small mt-1">{{ form.username.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="id_password" class="form-label">Contraseña de Acceso</label>
+                        <div class="input-group">
+                            <span class="input-group-text"><i class="bi bi-key"></i></span>
+                            <input type="password" name="password" required id="id_password" class="form-control" placeholder="••••••••••••">
+                        </div>
+                        {% if form.password.errors %}
+                            <div class="text-danger small mt-1">{{ form.password.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    <div class="d-grid mb-3">
+                        <button type="submit" class="btn btn-primary fw-bold py-2 shadow-sm">
+                            <i class="bi bi-box-arrow-in-right me-1"></i>Ingresar al Sistema
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Bloque Plegable Discreto de Credenciales para Evaluación Docente INACAP -->
+                <details class="login-demo-helper">
+                    <summary>
+                        <span><i class="bi bi-mortarboard me-1"></i>Ver credenciales de evaluación académica INACAP</span>
+                    </summary>
+                    <div class="login-demo-content">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span><strong>Recepción:</strong></span>
+                            <span><code>recepcion</code> / <code>Recepcion2026!</code></span>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span><strong>Administrador:</strong></span>
+                            <span><code>admin</code> / <code>AdminHotel2026!</code></span>
+                        </div>
+                    </div>
+                </details>
+
+                <div class="text-center mt-4">
+                    <a href="{% url 'inicio' %}" class="small text-muted">
+                        <i class="bi bi-arrow-left me-1"></i>Volver al portal público de reservas
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
