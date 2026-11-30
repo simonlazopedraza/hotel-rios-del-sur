@@ -154,12 +154,33 @@ def realizar_checkin(reserva_id, usuario_recepcion, ip_origen=None):
     """
     Transición de estados:
     Reserva: CONFIRMADA -> EN_CURSO
-    Habitación: DISPONIBLE -> OCUPADA (Valida que no esté EN_LIMPIEZA ni MANTENIMIENTO)
+    Habitación: DISPONIBLE -> OCUPADA (Valida rol operativo, fecha vigente y estado físico)
     """
+    es_operador_autorizado = bool(
+        usuario_recepcion
+        and usuario_recepcion.is_authenticated
+        and (
+            usuario_recepcion.is_superuser
+            or (
+                hasattr(usuario_recepcion, 'perfil')
+                and usuario_recepcion.perfil.rol in ('ADMINISTRADOR', 'RECEPCIONISTA')
+            )
+        )
+    )
+    if not es_operador_autorizado:
+        raise ValidationError(
+            "Acceso denegado: Solo personal con rol activo de Recepción o Administración puede ejecutar un Check-In."
+        )
+
     reserva = Reserva.objects.select_for_update().get(id=reserva_id)
 
     if reserva.estado != 'CONFIRMADA':
         raise ValidationError(f"No se puede realizar Check-In en una reserva en estado '{reserva.get_estado_display()}'.")
+
+    if date.today() < reserva.fecha_inicio:
+        raise ValidationError(
+            f"No se puede procesar un Check-In anticipado: la fecha de inicio de la reserva es {reserva.fecha_inicio}."
+        )
 
     hab = Habitacion.objects.select_for_update().get(id=reserva.habitacion_id)
     if hab.estado_fisico != 'DISPONIBLE':
@@ -206,8 +227,8 @@ def realizar_checkout(reserva_id, usuario_recepcion, ip_origen=None):
     reserva.estado = 'FINALIZADA'
     reserva.save()
 
-    # Habitación pasa a limpieza inmediata
-    hab = reserva.habitacion
+    # Habitación pasa a limpieza inmediata bajo bloqueo pesimista
+    hab = Habitacion.objects.select_for_update().get(id=reserva.habitacion_id)
     hab.estado_fisico = 'EN_LIMPIEZA'
     hab.save()
 
