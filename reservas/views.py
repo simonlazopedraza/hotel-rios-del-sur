@@ -1,4 +1,5 @@
 from django.shortcuts import render, redirect, get_object_or_404
+from django.conf import settings
 from django.contrib.auth import login, logout, authenticate
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm
@@ -32,12 +33,17 @@ from .services import (
 
 def obtener_ip_cliente(request):
     """
-    Obtiene y valida criptográficamente el formato de la IP del cliente (Mitigación IP Spoofing - OWASP A09).
+    Obtiene y valida criptográficamente el formato de la IP del cliente (Mitigación IP Spoofing - OWASP A07/A09).
+    Solo acepta X-Forwarded-For cuando REMOTE_ADDR pertenece explícitamente a TRUSTED_PROXY_IPS.
     """
-    candidato = request.META.get('REMOTE_ADDR', '127.0.0.1')
+    remote_addr = (request.META.get('REMOTE_ADDR') or '127.0.0.1').strip()
+    trusted_proxies = set(getattr(settings, 'TRUSTED_PROXY_IPS', []))
+    candidato = remote_addr
+
     x_forwarded_for = request.META.get('HTTP_X_FORWARDED_FOR')
-    if x_forwarded_for:
+    if x_forwarded_for and remote_addr in trusted_proxies:
         candidato = x_forwarded_for.split(',')[0].strip()
+
     try:
         ipaddress.ip_address(candidato)
         return candidato
