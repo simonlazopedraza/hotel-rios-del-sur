@@ -43,7 +43,7 @@ class SistemaHoteleroTests(TestCase):
 
         # 3. Datos de Huésped
         self.huesped_data = {
-            'rut_pasaporte': '19.458.231-K',
+            'rut_pasaporte': '19.458.231-5',
             'nombre_completo': 'Simón Lazo',
             'email': 'simon@test.cl',
             'telefono': '+56912345678',
@@ -231,7 +231,7 @@ class SistemaHoteleroTests(TestCase):
         self.assertEqual(resp_codigo.status_code, 200)
         self.assertContains(resp_codigo, res.codigo_seguimiento)
 
-        resp_rut = self.client.get(reverse('buscar_reserva'), {'q': '19458231-K'})
+        resp_rut = self.client.get(reverse('buscar_reserva'), {'q': '19458231-5'})
         self.assertEqual(resp_rut.status_code, 200)
         self.assertContains(resp_rut, res.codigo_seguimiento)
 
@@ -310,7 +310,7 @@ class SistemaHoteleroTests(TestCase):
 
         # Intento con RUT correcto del titular sí cancela
         self.client.post(reverse('cancelar_reserva_cliente', args=[res.codigo_seguimiento]), {
-            'rut_verificacion': '19.458.231-K',
+            'rut_verificacion': '19.458.231-5',
             'motivo': 'Cambio de fecha de viaje'
         })
         res.refresh_from_db()

@@ -39,6 +39,9 @@ def validar_documento_identidad(valor: str) -> str:
         cuerpo, dv = match_rut.groups()
         if int(cuerpo) < 1000000:
             raise ValidationError("El número de RUT ingresado no corresponde a un rango válido.")
+        dv_esperado = calcular_dv_modulo11(cuerpo)
+        if dv != dv_esperado:
+            raise ValidationError("El dígito verificador del RUT ingresado no es válido (algoritmo Módulo 11).")
         # Formatear canónicamente XX.XXX.XXX-Y
         cuerpo_int = f"{int(cuerpo):,}".replace(",", ".")
         return f"{cuerpo_int}-{dv}"
