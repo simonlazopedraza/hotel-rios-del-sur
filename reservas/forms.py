@@ -4,6 +4,26 @@ from django.utils.html import strip_tags
 from datetime import date
 import re
 from .models import TipoHabitacion, Habitacion, Huesped, Reserva
+from .services import MAX_DIAS_ANTICIPACION, MAX_NOCHES_ESTADIA
+
+
+def _validar_rango_fechas_form(form_instance, inicio, fin):
+    """Validador reutilizable (DRY) de cotas temporales en formularios públicos."""
+    hoy = date.today()
+    if inicio < hoy:
+        form_instance.add_error('fecha_inicio', "La fecha de llegada (Check-In) no puede estar en el pasado.")
+    elif (inicio - hoy).days > MAX_DIAS_ANTICIPACION:
+        form_instance.add_error(
+            'fecha_inicio',
+            f"Solo se admiten reservas con hasta {MAX_DIAS_ANTICIPACION} días de anticipación."
+        )
+    if fin <= inicio:
+        form_instance.add_error('fecha_fin', "La fecha de salida (Check-Out) debe ser posterior a la llegada.")
+    elif (fin - inicio).days > MAX_NOCHES_ESTADIA:
+        form_instance.add_error(
+            'fecha_fin',
+            f"La duración máxima por reserva en línea es de {MAX_NOCHES_ESTADIA} noches."
+        )
 
 
 def calcular_dv_modulo11(cuerpo_rut: str) -> str:
@@ -88,10 +108,7 @@ class ConsultaDisponibilidadForm(forms.Form):
         fin = cleaned_data.get('fecha_fin')
 
         if inicio and fin:
-            if inicio < date.today():
-                self.add_error('fecha_inicio', "La fecha de llegada no puede ser anterior al día de hoy.")
-            if fin <= inicio:
-                self.add_error('fecha_fin', "La fecha de salida debe ser posterior a la fecha de llegada.")
+            _validar_rango_fechas_form(self, inicio, fin)
         return cleaned_data
 
 
@@ -169,10 +186,7 @@ class ReservaClienteForm(forms.Form):
         cant = cleaned_data.get('cantidad_huespedes')
 
         if inicio and fin:
-            if inicio < date.today():
-                self.add_error('fecha_inicio', "La fecha de llegada (Check-In) no puede estar en el pasado.")
-            if fin <= inicio:
-                self.add_error('fecha_fin', "La fecha de salida (Check-Out) debe ser posterior a la llegada.")
+            _validar_rango_fechas_form(self, inicio, fin)
 
         if hab_id and cant:
             hab = Habitacion.objects.select_related('tipo').filter(id=hab_id).first()

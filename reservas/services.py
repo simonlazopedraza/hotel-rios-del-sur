@@ -1,8 +1,31 @@
 from django.db import transaction
 from django.core.exceptions import ValidationError
 from django.utils import timezone
-from datetime import date
+from datetime import date, timedelta
 from .models import Reserva, Habitacion, Huesped, RegistroEstadia, LogAuditoria
+
+MAX_DIAS_ANTICIPACION = 90
+MAX_NOCHES_ESTADIA = 30
+
+
+def validar_ventana_temporal_reserva(fecha_inicio, fecha_fin):
+    """
+    Valida las cotas temporales e invariantes de negocio contra reservas en el pasado,
+    rangos invertidos, horizonte especulativo (> 90 días) y acaparamiento (> 30 noches).
+    """
+    hoy = date.today()
+    if fecha_inicio < hoy:
+        raise ValidationError("La fecha de llegada no puede ser una fecha en el pasado.")
+    if fecha_fin <= fecha_inicio:
+        raise ValidationError("La fecha de salida debe ser estrictamente posterior a la fecha de llegada.")
+    if (fecha_inicio - hoy).days > MAX_DIAS_ANTICIPACION:
+        raise ValidationError(
+            f"Solo se permiten reservas con un máximo de {MAX_DIAS_ANTICIPACION} días de anticipación."
+        )
+    if (fecha_fin - fecha_inicio).days > MAX_NOCHES_ESTADIA:
+        raise ValidationError(
+            f"La estadía máxima permitida por reserva es de {MAX_NOCHES_ESTADIA} noches consecutivas."
+        )
 
 def registrar_auditoria(accion, descripcion, nivel='INFO', usuario=None, ip_origen=None):
     """
@@ -66,11 +89,8 @@ def crear_reserva_transaccional(datos_huesped, habitacion_id, fecha_inicio, fech
     Proceso crítico modelado en el Diagrama de Secuencia de la Evaluación 2.
     Ejecuta un bloqueo de fila a nivel de BD (SELECT FOR UPDATE) y transacción atómica (ACID).
     """
-    # Validar fechas
-    if fecha_inicio < date.today():
-        raise ValidationError("La fecha de llegada no puede ser una fecha en el pasado.")
-    if fecha_fin <= fecha_inicio:
-        raise ValidationError("La fecha de salida debe ser estrictamente posterior a la fecha de llegada.")
+    # Validar fechas y cotas máximas de anticipación y duración (H-05)
+    validar_ventana_temporal_reserva(fecha_inicio, fecha_fin)
 
     try:
         hab = Habitacion.objects.get(id=habitacion_id)
