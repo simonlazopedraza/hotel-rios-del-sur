@@ -50,3 +50,12 @@ class LogAuditoriaAdmin(admin.ModelAdmin):
     list_filter = ('nivel', 'accion', 'fecha_hora')
     search_fields = ('accion', 'descripcion', 'usuario__username', 'ip_origen')
     readonly_fields = ('fecha_hora', 'nivel', 'accion', 'usuario', 'ip_origen', 'descripcion')
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
